@@ -187,8 +187,8 @@ function quote(method, lenFen, widFen, frameBase, cover, glassPrice, manualPrice
     coverInchL = totalLong * FEN_TO_INCH; coverInchW = totalShort * FEN_TO_INCH;
   }else if(method === "board"){
     const cai = ceilCai(lenFen * FEN_TO_INCH, widFen * FEN_TO_INCH);
-    price = cai * 150;
-    lines.push("畫心 " + cai + " 才 × 150 = " + money(price));
+    price = cai * 150 + 800;
+    lines.push("畫心 " + cai + " 才 × 150 ＋ 基本工費 800 = " + money(price));
   }else{
     // 油畫／立體框系列，尺寸換英吋
     const inchL = lenFen * FEN_TO_INCH, inchW = widFen * FEN_TO_INCH;
