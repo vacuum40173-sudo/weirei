@@ -121,6 +121,7 @@
     <div id="list"><p class="hint">還沒有項目</p></div>
     <div class="total"><span id="totalLabel">合計（0 件）</span><span id="totalAmt">NT$ 0</span></div>
     <div class="actions no-print">
+      <button class="primary" id="orderBtn" style="margin-top:0">轉成訂單（開接單表單）</button>
       <button class="ghost" id="copyBtn">複製報價文字</button>
       <button class="ghost" id="printBtn">列印</button>
       <button class="ghost del" id="clearBtn">清空清單</button>
@@ -333,6 +334,51 @@ $("addBtn").onclick = () => {
   refresh();
 };
 $("clearBtn").onclick = () => { if(confirm("確定清空報價清單？")){ items = []; editingIndex = -1; save(); render(); refresh(); } };
+
+// 轉成訂單：開啟接單表單並預填作品資料，客戶姓名電話由填表人補
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScU97pPmMB-IsPfdJ8IJYDtObbYJTnd8mcLr_pgxPai5mTJiw/viewform";
+const ENTRY_GROUP = "entry.1552931874";
+const ITEM_ENTRIES = [
+  {name:"entry.1259058472", work:"entry.334623647", method:"entry.608404432", len:"entry.1969919066", wid:"entry.1503073152", qty:"entry.815244034", price:"entry.614126671", note:"entry.881581535", next:"entry.1334219209"},
+  {name:"entry.1229517589", work:"entry.1934789444", method:"entry.1603423493", len:"entry.1567386375", wid:"entry.127140589", qty:"entry.1753765152", price:"entry.719036343", note:"entry.150511581", next:"entry.1356874617"},
+  {name:"entry.1278296142", work:"entry.1962470407", method:"entry.1561505888", len:"entry.1011978206", wid:"entry.129695517", qty:"entry.1302651773", price:"entry.1980581742", note:"entry.948073958", next:"entry.976627749"},
+  {name:"entry.1931503162", work:"entry.1163779417", method:"entry.1406470756", len:"entry.1410971318", wid:"entry.976232561", qty:"entry.709534641", price:"entry.1448866358", note:"entry.1733530879", next:"entry.943570906"},
+  {name:"entry.2040264798", work:"entry.998642905", method:"entry.2104022947", len:"entry.1315813892", wid:"entry.1764151828", qty:"entry.1676218181", price:"entry.436541131", note:"entry.1870488246", next:null}
+];
+const FORM_METHOD = {
+  guohua:"國畫裝框", guohua_inner:"國畫裝框",
+  oil_direct:"油畫裝框", oil_3d:"油畫裝框", oil_inner:"油畫裝框",
+  frame_3d:"立體框", frame_3d_inner:"立體內外框",
+  board:"國畫裱板", scroll:"立軸掛軸", other:"其他"
+};
+$("orderBtn").onclick = () => {
+  if(!items.length){ alert("清單是空的，先加入作品再轉訂單"); return; }
+  if(items.length > 5){ alert("接單表單一張最多 5 件，目前 " + items.length + " 件，請分兩張訂單"); return; }
+  const params = new URLSearchParams();
+  params.set("usp", "pp_url");
+  params.set(ENTRY_GROUP, "一位客人");
+  items.forEach((it, i) => {
+    const e = ITEM_ENTRIES[i];
+    params.set(e.work, it.name || "");
+    params.set(e.method, FORM_METHOD[it.method]);
+    if(it.len > 0) params.set(e.len, it.len);
+    if(it.wid > 0) params.set(e.wid, it.wid);
+    params.set(e.qty, it.qty);
+    params.set(e.price, it.unit);
+    const noteParts = [];
+    if(it.method === "guohua_inner") noteParts.push("國畫內外框（含壓克力）");
+    if(it.method === "oil_direct") noteParts.push("油畫直接框");
+    if(it.method === "oil_3d") noteParts.push("油畫立體框");
+    if(it.method === "oil_inner") noteParts.push("油畫內外框");
+    if(frameOptions(it.method)) noteParts.push(it.frameLabel);
+    if(it.cover === "acrylic" && it.method !== "guohua_inner") noteParts.push("壓克力");
+    if(it.cover === "glass") noteParts.push("玻璃");
+    if(it.note) noteParts.push(it.note);
+    params.set(e.note, noteParts.join("、"));
+    if(e.next) params.set(e.next, i < items.length - 1 ? "有，繼續填下一件" : "沒有，填完了");
+  });
+  window.open(FORM_URL + "?" + params.toString(), "_blank");
+};
 $("printBtn").onclick = () => window.print();
 $("copyBtn").onclick = async () => {
   if(!items.length){ alert("清單是空的"); return; }
